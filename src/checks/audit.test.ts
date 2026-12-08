@@ -80,6 +80,52 @@ test('contractChecks: boolean explosion, restyled primitive, missing forwardRef;
   assert.ok(!rules.some((r) => r.includes('app.css:3')), 'a token value inside the override is not flagged');
 });
 
+test('contractChecks: token overrides over several lines, and a span rebuilt as a pill', () => {
+  const overridden = `import { Badge } from 'tenet-ui';
+export function ArticleStatus() {
+  return (
+    <Badge
+      style={{
+        backgroundColor: 'var(--bgColor-success-muted)',
+        color: 'var(--fgColor-success)',
+      }}
+    >
+      Published
+    </Badge>
+  );
+}`;
+  const handBuilt = `import type { CSSProperties } from 'react';
+const pill: CSSProperties = {
+  padding: '0 var(--space-2)',
+  borderRadius: 'var(--borderRadius-full)',
+  background: 'var(--bgColor-success-muted)',
+};
+export function ArticleStatus() {
+  return <span style={pill}>Published</span>;
+}`;
+  const onSystem = `import { forwardRef } from 'react';
+import { Stack, Tag } from 'tenet-ui';
+export const ArticleStatus = forwardRef<HTMLSpanElement>(function ArticleStatus(_, ref) {
+  return (
+    <Stack style={{ marginTop: 'var(--space-2)' }}>
+      <Tag ref={ref} variant="success">Published</Tag>
+      <span style={{ display: 'inline-flex' }}>by Ada</span>
+    </Stack>
+  );
+});`;
+  const f = contractChecks(data, [
+    { path: 'src/Overridden.tsx', content: overridden },
+    { path: 'src/HandBuilt.tsx', content: handBuilt },
+    { path: 'src/OnSystem.tsx', content: onSystem },
+  ]);
+  const rules = f.map((x) => `${x.rule}@${x.file}:${x.line}`);
+  assert.ok(rules.includes('contract/overridden-primitive@src/Overridden.tsx:4'), rules.join('\n'));
+  const pill = f.find((x) => x.rule === 'contract/hand-built-component');
+  assert.equal(`${pill?.file}:${pill?.line}`, 'src/HandBuilt.tsx:8');
+  assert.match(pill!.fix.hint, /<Tag variant="success">/);
+  assert.ok(!rules.some((r) => r.includes('OnSystem')), 'layout-only styles and the Tag itself are not flagged');
+});
+
 test('audit_code: findings by rule, per-file summary, rules filter, auditId delta, audit:// resources', async () => {
   const files = [{ path: 'src/ArticleCard.tsx', content: articleCard }, { path: 'src/ToggleBar.tsx', content: toggle }];
   const first = await auditCode.run({ files, dsVersion: '0.4.0', theme: 'light', page: 1 }, ctx);
