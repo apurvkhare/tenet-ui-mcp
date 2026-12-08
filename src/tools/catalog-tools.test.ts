@@ -47,6 +47,15 @@ test('search_components: synonyms, ranking, zero-result nearest names', async ()
   assert.equal(zero.structured.dsVersion, LATEST);
 });
 
+test('search_components: a component name inside a longer query does not outrank what the other words describe', async () => {
+  const top = async (query: string) =>
+    ((await searchComponents.run({ query, dsVersion: '0.5.0', limit: 3 }, ctx)).structured.results as Array<{ id: string }>)[0]?.id;
+  assert.equal(await top('pill badge status'), 'tag');
+  assert.equal(await top('status pill'), 'tag');
+  assert.equal(await top('badge'), 'badge');
+  assert.equal(await top('notification count'), 'badge');
+});
+
 test('search_components on 0.3.0: no Heading, version echoed', async () => {
   const r = await searchComponents.run({ query: 'heading', dsVersion: '0.3.0', limit: 5 }, ctx);
   const ids = (r.structured.results as Array<{ id: string }>).map((x) => x.id);
