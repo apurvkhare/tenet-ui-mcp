@@ -13,6 +13,8 @@ The rules `audit_code` and `run_checks` (lint) apply. The first six are `eslint-
 | `contract/boolean-explosion` | warn | Three or more related boolean props | Collapse into a `variant` union |
 | `contract/missing-forward-ref` | warn | A component that renders an element does not `forwardRef` | Forward to the real element |
 | `contract/restyled-primitive` | error | A system component is re-styled with raw values | Use the variant or a token |
+| `contract/overridden-primitive` | error | A system component's colours, border or shape are overridden inline, even with tokens | Pick the variant that means it, or another component |
+| `contract/hand-built-component` | error | An inline `<span>` styled with its own fill and rounded corners (a pill) | `<Tag variant=…>` |
 | `contract/pixel-margin-layout` | error | Margins in px between siblings | `Stack` / `Grid` with a `gap` |
 | `a11y/missing-alt` | critical | `<img>` without `alt` | Describe it from the surrounding text, or `alt=""` if decorative; never invent content |
 | `a11y/icon-only-without-name` | critical | Icon-only control without an accessible name | `aria-label`, or `IconButton` |
